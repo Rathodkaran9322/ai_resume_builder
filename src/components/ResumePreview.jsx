@@ -1,147 +1,147 @@
-export default function ResumePreview({ data }) {
-  const skillList = data.skills
-    ? data.skills
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-
-  const toLines = (text) =>
-    text
-      ? text
-          .split("\n")
-          .map((l) => l.trim())
-          .filter(Boolean)
-      : [];
-
-  const visibleProjects = (data.projects || []).filter(
-    (p) => p?.name?.trim() || p?.tech?.trim() || p?.bullets?.trim()
-  );
-
-  const educationLines = toLines(data.education);
-  const experienceLines = toLines(data.experience);
-  const certLines = toLines(data.certifications);
-  const extraLines = toLines(data.additionalInfo);
-
-  const SectionHeader = ({ icon, title }) => (
-    <div className="cv-section-wrap">
-      <div className="cv-section-pill">
-        <span className="cv-section-icon" aria-hidden="true">
-          {icon}
-        </span>
-        <span>{title}</span>
+function renderBlocks(items = []) {
+  if (!Array.isArray(items) || !items.length) return null;
+  return items.map((item, idx) => {
+    if (typeof item === "string") {
+      return (
+        <p key={idx} style={{ margin: "4px 0" }}>
+          {item}
+        </p>
+      );
+    }
+    const points = Array.isArray(item?.points) ? item.points : [];
+    return (
+      <div key={idx}>
+        {item?.title && <div className="cv-project-title">{item.title}</div>}
+        {points.length > 0 && (
+          <ul className="cv-ul">
+            {points.map((pt, i) => (
+              <li key={i}>{pt}</li>
+            ))}
+          </ul>
+        )}
       </div>
-      <div className="cv-section-line" />
-    </div>
-  );
+    );
+  });
+}
+
+export default function ResumePreview({ profile }) {
+  const p = profile || {};
+  const skills = Array.isArray(p.skills) ? p.skills : [];
+  const education = Array.isArray(p.education) ? p.education : [];
+  const certifications = Array.isArray(p.certifications) ? p.certifications : [];
+  const additionalInfo = Array.isArray(p.additionalInfo) ? p.additionalInfo : [];
+
+  const heading = p.fullName || p.name || (p.isDraft ? "NEW CV" : "KARAN RATHOD");
 
   return (
-    <div className="bg-white text-dark border rounded shadow-sm resume-paper cv-sheet">
-      <div className="cv-ribbon-top-left" />
-      <div className="cv-ribbon-top-right" />
+    <section className="card">
+      <div className="cv-sheet">
+        <div className="cv-top-ribbon" />
 
-      <header className="cv-header">
-        <h1 className="cv-name">{data.fullName || "YOUR NAME"}</h1>
-        <div className="cv-role">
-          {data.targetRole || "Target Role"}
-        </div>
-        <div className="cv-contact-row">
-          {data.phone && <span>Phone: {data.phone}</span>}
-          {data.email && <span>Email: {data.email}</span>}
-        </div>
-        {data.location && (
-          <div className="cv-meta-line">{data.location}</div>
-        )}
-        {data.links && (
-          <div className="cv-meta-line">{data.links}</div>
-        )}
-      </header>
+        <header className="cv-header">
+          <h2 className="cv-name">{heading}</h2>
+          {p.headline && <div className="cv-subtitle">{p.headline}</div>}
+          <div className="cv-contact">
+            {[p.phone && `Phone: ${p.phone}`, p.email && `Email: ${p.email}`]
+              .filter(Boolean)
+              .join("  |  ")}
+            {p.location && (
+              <>
+                <br />
+                {p.location}
+              </>
+            )}
+            {(p.portfolio || p.github) && (
+              <>
+                <br />
+                {[
+                  p.portfolio && `Portfolio: ${p.portfolio}`,
+                  p.github && `GitHub: ${p.github}`,
+                ]
+                  .filter(Boolean)
+                  .join("  |  ")}
+              </>
+            )}
+          </div>
+        </header>
 
-      {data.summary && (
-        <section className="cv-block">
-          <SectionHeader icon="👤" title="Professional Summary" />
-          <p className="cv-summary-text">{data.summary}</p>
-        </section>
-      )}
+        <div className="cv-body">
+          {p.summary && (
+            <div className="cv-sec">
+              <div className="cv-pill">Professional Summary</div>
+              <div className="cv-sec-content">{p.summary}</div>
+            </div>
+          )}
 
-      {skillList.length > 0 && (
-        <section className="cv-block">
-          <SectionHeader icon="⚙" title="Technical Skills" />
-          <p className="cv-summary-text">{skillList.join(" • ")}</p>
-        </section>
-      )}
-
-      {visibleProjects.length > 0 && (
-        <section className="cv-block">
-          <SectionHeader icon="💼" title="Projects" />
-          {visibleProjects.map((proj, idx) => (
-            <div key={idx} className="cv-project-item">
-              <div className="cv-project-banner">
-                <span>{proj.name || "Project Title"}</span>
-                {proj.tech && (
-                  <span className="cv-project-tech"> | {proj.tech}</span>
-                )}
-              </div>
-              {proj.bullets && (
-                <ul className="cv-list">
-                  {toLines(proj.bullets).map((line, i) => (
-                    <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+          {skills.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Technical Skills</div>
+              <div className="cv-sec-content">
+                <ul className="cv-ul">
+                  {skills.map((s, i) => (
+                    <li key={i}>{s}</li>
                   ))}
                 </ul>
-              )}
+              </div>
             </div>
-          ))}
-        </section>
-      )}
+          )}
 
-      {experienceLines.length > 0 && (
-        <section className="cv-block">
-          <SectionHeader icon="🏢" title="Internship Experience" />
-          <ul className="cv-list">
-            {experienceLines.map((line, i) => (
-              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {Array.isArray(p.projects) && p.projects.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Projects</div>
+              <div className="cv-sec-content">{renderBlocks(p.projects)}</div>
+            </div>
+          )}
 
-      {educationLines.length > 0 && (
-        <section className="cv-block">
-          <SectionHeader icon="🎓" title="Education" />
-          <ul className="cv-list">
-            {educationLines.map((line, i) => (
-              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {Array.isArray(p.experience) && p.experience.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Internship Experience</div>
+              <div className="cv-sec-content">{renderBlocks(p.experience)}</div>
+            </div>
+          )}
 
-      {certLines.length > 0 && (
-        <section className="cv-block">
-          <SectionHeader icon="🏅" title="Certifications" />
-          <ul className="cv-list">
-            {certLines.map((line, i) => (
-              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {education.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Education</div>
+              <div className="cv-sec-content">
+                <ul className="cv-ul">
+                  {education.map((e, i) => (
+                    <li key={i}>{e}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
 
-      {extraLines.length > 0 && (
-        <section className="cv-block mb-0">
-          <SectionHeader icon="ℹ" title="Additional Information" />
-          <ul className="cv-list">
-            {extraLines.map((line, i) => (
-              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {certifications.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Certifications</div>
+              <div className="cv-sec-content">
+                <ul className="cv-ul">
+                  {certifications.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
 
-      <div className="cv-footer-bar">
-        <div className="cv-footer-stripe" />
-        <div className="cv-ribbon-bottom-right" />
+          {additionalInfo.length > 0 && (
+            <div className="cv-sec">
+              <div className="cv-pill">Additional Information</div>
+              <div className="cv-sec-content">
+                <ul className="cv-ul">
+                  {additionalInfo.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="cv-bottom-ribbon" />
       </div>
-    </div>
+    </section>
   );
 }

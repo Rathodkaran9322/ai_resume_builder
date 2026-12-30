@@ -1,132 +1,72 @@
 import { useState } from "react";
 
-export default function AiAssistant({
-  mode,
-  resumeData,
-  projectIndex,
-  onApply,
-}) {
+export default function AiAssistant({ profile }) {
+  const safe = profile || {};
   const [jobDesc, setJobDesc] = useState("");
-  const [suggestion, setSuggestion] = useState("");
-  const [atsResult, setAtsResult] = useState(null);
+  const [output, setOutput] = useState("");
 
-  const handleGenerate = () => {
-    setAtsResult(null);
+  const handleGenerateSummary = () => {
+    const name = safe.fullName || safe.name || "Candidate";
+    const role = safe.role || "Software Developer";
+    const skills = Array.isArray(safe.skills) ? safe.skills.slice(0, 5).join(", ") : "";
+    setOutput(
+      `${name} is a motivated ${role} experienced in ${skills || "modern web technologies"}, focused on building clean, scalable applications.`
+    );
+  };
 
-    if (mode === "summary") {
-      const skills = resumeData.skills || "React, JavaScript, SQL";
-      const role = resumeData.targetRole || "Software Developer";
-      setSuggestion(
-        `Motivated ${role} skilled in ${skills}. Experienced in building responsive full-stack web applications with clean UI and reliable database integration. Seeking a fresher opportunity to contribute to real-world software products.`
-      );
-      return;
-    }
+  const handleKeywordCheck = () => {
+    const skills = Array.isArray(safe.skills)
+      ? safe.skills.map((s) => String(s).toLowerCase())
+      : [];
+    const jdWords = jobDesc
+      .toLowerCase()
+      .split(/[^a-z0-9+#.]+/)
+      .filter((w) => w.length >= 3);
 
-    if (mode === "bullets") {
-      const proj =
-        projectIndex !== null ? resumeData.projects[projectIndex] : null;
-      const title = proj?.name || "this web application";
-      const tech = proj?.tech || "React and Node.js";
-      setSuggestion(
-        `- Designed and developed ${title} using ${tech} with responsive UI components.\n- Implemented structured state management and data persistence for seamless user experience.\n- Improved workflow speed and code maintainability through modular component architecture.`
-      );
-      return;
-    }
+    const common = ["react", "node", "express", "mongodb", "javascript", "sql", "git", "api"];
+    const matched = common.filter((k) => jdWords.includes(k) && skills.some((s) => s.includes(k)));
+    const missing = common.filter((k) => jdWords.includes(k) && !skills.some((s) => s.includes(k)));
 
-    if (mode === "ats") {
-      const resumeText =
-        `${resumeData.targetRole} ${resumeData.skills} ${resumeData.summary} ${resumeData.projects
-          .map((p) => `${p.name} ${p.tech} ${p.bullets}`)
-          .join(" ")}`.toLowerCase();
-
-      const jdKeywords = [
-        ...new Set(
-          jobDesc
-            .toLowerCase()
-            .match(/\b(react|javascript|html|css|node|express|mongodb|mysql|sql|git|github|bootstrap|tailwind|api|rest|java|python)\b/g) || []
-        ),
-      ];
-
-      if (jdKeywords.length === 0) {
-        setSuggestion(
-          "Job Description madhe common tech keywords (React, SQL, Node, etc.) sapadle nahit. Purna JD paste kar."
-        );
-        return;
-      }
-
-      const matched = jdKeywords.filter((k) => resumeText.includes(k));
-      const missing = jdKeywords.filter((k) => !resumeText.includes(k));
-      const score = Math.round((matched.length / jdKeywords.length) * 100);
-
-      setAtsResult({ score, matched, missing });
-      setSuggestion("");
-    }
+    setOutput(
+      `Matched: ${matched.join(", ") || "None"} | Missing from JD: ${missing.join(", ") || "None"}`
+    );
   };
 
   return (
-    <div className="card p-3 shadow-sm border-primary">
-      <h6 className="mb-2 text-primary fw-bold">
-        AI Assistant —{" "}
-        {mode === "summary"
-          ? "Summary Generator"
-          : mode === "bullets"
-          ? "Bullet Enhancer"
-          : "ATS Keyword Match"}
-      </h6>
+    <section className="card no-print">
+      <h2 className="card-title">AI Resume Assistant</h2>
 
-      <textarea
-        className="form-control mb-2"
-        rows={3}
-        value={jobDesc}
-        onChange={(e) => setJobDesc(e.target.value)}
-        placeholder="Paste Job Description here (required for ATS Match)"
-      />
+      <div className="form-grid">
+        <textarea
+          rows={3}
+          value={jobDesc}
+          onChange={(e) => setJobDesc(e.target.value)}
+          placeholder="Paste Job Description to check ATS keywords..."
+        />
 
-      <div className="d-flex gap-2 mb-2">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={handleGenerate}
-        >
-          Generate
-        </button>
-        {suggestion && mode !== "ats" && (
-          <button
-            type="button"
-            className="btn btn-success btn-sm"
-            onClick={() => onApply(suggestion)}
-          >
-            Apply to Resume
+        <div className="btn-row">
+          <button type="button" className="btn btn-secondary" onClick={handleGenerateSummary}>
+            Draft Summary
           </button>
+          <button type="button" className="btn btn-primary" onClick={handleKeywordCheck}>
+            Check ATS Match
+          </button>
+        </div>
+
+        {output && (
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              borderRadius: 10,
+              padding: 12,
+              fontSize: "0.9rem",
+            }}
+          >
+            {output}
+          </div>
         )}
       </div>
-
-      {suggestion && (
-        <pre
-          className="bg-light p-2 rounded small mb-0 border"
-          style={{ whiteSpace: "pre-wrap" }}
-        >
-          {suggestion}
-        </pre>
-      )}
-
-      {atsResult && (
-        <div className="bg-light p-2 rounded border small">
-          <div className="fw-bold mb-1">ATS Match Score: {atsResult.score}%</div>
-          <div>
-            <span className="text-success fw-semibold">Matched: </span>
-            {atsResult.matched.length > 0
-              ? atsResult.matched.join(", ")
-              : "None"}
-          </div>
-          <div>
-            <span className="text-danger fw-semibold">Missing: </span>
-            {atsResult.missing.length > 0
-              ? atsResult.missing.join(", ")
-              : "All matched!"}
-          </div>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

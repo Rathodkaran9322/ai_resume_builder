@@ -1,164 +1,365 @@
-export default function ResumeForm({ data, onChange, onOpenAi }) {
-  const updateField = (field, value) => {
-    onChange({ ...data, [field]: value });
-  };
+import { useEffect, useState } from "react";
 
-  const updateProject = (index, field, value) => {
-    const updated = data.projects.map((proj, i) =>
-      i === index ? { ...proj, [field]: value } : proj
-    );
-    onChange({ ...data, projects: updated });
-  };
+const KARAN_CV_DEFAULT = {
+  profileId: "karan-cv-1",
+  fullName: "KARAN RATHOD",
+  headline: "BCA Graduate  |  MCA SY Student  |  Programming",
+  phone: "+91 9322364562",
+  email: "karanrathod9322@gmail.com",
+  location: "Gangaramwadi, Tq. Ambad, Dist. Jalna, Maharashtra - 431121",
+  portfolio: "rathodkaran9322.github.io",
+  github: "rathodkaran9322",
+  summary:
+    "Motivated and detail-oriented BCA graduate with strong foundational skills in web development and programming. Passionate about building responsive web applications, writing clean code, and contributing to dynamic technology teams while continuously growing professionally.",
+  skills: [
+    "Web Technologies: HTML, CSS, JavaScript, ReactJS, Bootstrap 5",
+    "Programming Languages: C Language, JavaScript, ReactJS",
+    "Tools & Platforms: GitHub, GitHub Pages, VS Code",
+  ],
+  projects: [
+    {
+      title: "Trimurti Krushi Seva Kendra - Agriculture Website",
+      points: [
+        "Designed and deployed a responsive agriculture products and services website using HTML, CSS, JavaScript and Bootstrap.",
+        "Created sections for insecticides, herbicides, fungicides, biostimulants, fertilizers and agricultural guidance.",
+        "Added product / brand information and a contact enquiry form with responsive layouts.",
+        "Hosted and maintained the project using GitHub Pages.",
+      ],
+    },
+    {
+      title: "Karan Book Store - Online Book Store Website",
+      points: [
+        "Developed a responsive online book store website using HTML, CSS, JavaScript and ReactJS.",
+        "Created book categories, book listing, search, book details and add-to-cart features using React components.",
+        "Designed clean and user-friendly UI for browsing books on desktop, tablet and mobile.",
+        "Used ReactJS for dynamic rendering, state management and reusable components.",
+      ],
+    },
+    {
+      title: "Karan Cake Shop - Bakery Website",
+      points: [
+        "Developed a responsive bakery website using HTML, CSS and Bootstrap.",
+        "Created About Us, Products, Services, Contact and footer sections with cake product showcase.",
+        "Designed layouts for desktop, tablet and mobile screen sizes.",
+        "Hosted the project on GitHub Pages.",
+      ],
+    },
+  ],
+  experience: [
+    {
+      title:
+        "Grow Indigo Private Limited - Intern (Carbon Department)  Oct 17, 2024 - Dec 27, 2024",
+      points: [
+        "Contributed to operational processes within the Carbon department.",
+        "Demonstrated teamwork, dedication and problem-solving skills to meet target deadlines.",
+      ],
+    },
+  ],
+  education: [
+    "Bachelor of Computer Applications (BCA) - Dr. Babasaheb Ambedkar Marathwada University (BAMU), Chhatrapati Sambhajinagar (Aurangabad)",
+    "HSC - 54% | MSS College, Ambad | Passing Year: 2022",
+    "SSC - 67.80% | MSS School, Chhinch khed | Passing Year: 2020",
+  ],
+  certifications: [
+    "MS-CIT",
+    "Certification Course in Management and Soft Skills",
+  ],
+  additionalInfo: [
+    "Soft Skills: Communication, Logical Thinking, Problem Solving, Teamwork, Quick Learning, Adaptability",
+    "Languages Known: Marathi, Hindi, English",
+  ],
+};
 
-  const addProject = () => {
-    onChange({
-      ...data,
-      projects: [...data.projects, { name: "", tech: "", bullets: "" }],
+function formatBlocks(blocks) {
+  if (!Array.isArray(blocks)) return "";
+  return blocks
+    .map((b) => {
+      if (typeof b === "string") return b;
+      const pts = Array.isArray(b?.points) ? b.points.join("\n") : "";
+      return `${b?.title || ""}\n${pts}`.trim();
+    })
+    .join("\n\n");
+}
+
+function parseBlocks(text) {
+  return String(text || "")
+    .split(/\n\s*\n/)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .map((chunk) => {
+      const lines = chunk
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      return {
+        title: lines[0] || "Project",
+        points: lines.slice(1),
+      };
+    });
+}
+
+function buildAiSummary(formState) {
+  const name = (formState.fullName || "").trim() || "Candidate";
+  const headline = (formState.headline || "").trim() || "Software Developer";
+  const skills = (formState.skillsText || "")
+    .split("\n")
+    .map((s) => s.replace(/^[^:]+:\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(", ");
+  const firstProject = (formState.projectsText || "")
+    .split(/\n\s*\n/)[0]
+    ?.split("\n")[0]
+    ?.trim();
+
+  const projectPart = firstProject
+    ? ` Experienced in building projects like ${firstProject}.`
+    : "";
+
+  return `${name} is a motivated ${headline} skilled in ${
+    skills || "modern web technologies"
+  }.${projectPart} Focused on clean UI, reliable data handling, and continuous learning.`;
+}
+
+function hasAnyContent(p = {}) {
+  return Boolean(
+    p &&
+      (p.fullName ||
+        p.name ||
+        p.headline ||
+        p.phone ||
+        p.email ||
+        p.summary ||
+        (Array.isArray(p.skills) && p.skills.length) ||
+        (Array.isArray(p.projects) && p.projects.length) ||
+        (Array.isArray(p.education) && p.education.length))
+  );
+}
+
+function toForm(p = {}) {
+  const source = p?.isDraft ? p : hasAnyContent(p) ? p : KARAN_CV_DEFAULT;
+  return {
+    profileId: source.profileId || "cv-new",
+    fullName: source.fullName || source.name || "",
+    headline: source.headline || "",
+    phone: source.phone || "",
+    email: source.email || "",
+    location: source.location || "",
+    portfolio: source.portfolio || "",
+    github: source.github || "",
+    summary: source.summary || "",
+    skillsText: Array.isArray(source.skills)
+      ? source.skills.join("\n")
+      : source.skills || "",
+    projectsText: formatBlocks(source.projects),
+    experienceText: formatBlocks(source.experience),
+    educationText: Array.isArray(source.education)
+      ? source.education.join("\n")
+      : source.education || "",
+    certificationsText: Array.isArray(source.certifications)
+      ? source.certifications.join("\n")
+      : source.certifications || "",
+    additionalText: Array.isArray(source.additionalInfo)
+      ? source.additionalInfo.join("\n")
+      : source.additionalInfo || "",
+  };
+}
+
+export default function ResumeForm({ profile, onSave, onLiveChange, saving = false }) {
+  const [form, setForm] = useState(() => toForm(profile));
+  const [summaryEditedManually, setSummaryEditedManually] = useState(false);
+
+  useEffect(() => {
+    setForm(toForm(profile));
+    setSummaryEditedManually(false);
+  }, [profile?.profileId, profile?.isDraft]);
+
+  const emitLive = (nextForm) => {
+    onLiveChange?.({
+      ...profile,
+      profileId: nextForm.profileId,
+      fullName: nextForm.fullName,
+      name: nextForm.fullName,
+      headline: nextForm.headline,
+      phone: nextForm.phone,
+      email: nextForm.email,
+      location: nextForm.location,
+      portfolio: nextForm.portfolio,
+      github: nextForm.github,
+      summary: nextForm.summary,
+      skills: nextForm.skillsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      projects: parseBlocks(nextForm.projectsText),
+      experience: parseBlocks(nextForm.experienceText),
+      education: nextForm.educationText.split("\n").map((s) => s.trim()).filter(Boolean),
+      certifications: nextForm.certificationsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      additionalInfo: nextForm.additionalText.split("\n").map((s) => s.trim()).filter(Boolean),
     });
   };
 
-  const removeProject = (index) => {
-    const updated = data.projects.filter((_, i) => i !== index);
-    onChange({ ...data, projects: updated });
+  const onChange = (e) => {
+    const { name, value } = e.target;
+    if (name === "summary") {
+      setSummaryEditedManually(true);
+    }
+
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      const shouldAutoAi =
+        !summaryEditedManually &&
+        (name === "fullName" ||
+          name === "headline" ||
+          name === "skillsText" ||
+          name === "projectsText") &&
+        (next.fullName.trim() || next.skillsText.trim());
+
+      if (shouldAutoAi) {
+        next.summary = buildAiSummary(next);
+      }
+      emitLive(next);
+      return next;
+    });
+  };
+
+  const handleAiGenerate = () => {
+    setSummaryEditedManually(false);
+    setForm((prev) => {
+      const next = { ...prev, summary: buildAiSummary(prev) };
+      emitLive(next);
+      return next;
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const cleanName = form.fullName.trim() || "Untitled CV";
+    await onSave?.({
+      profileId: (form.profileId || "cv-new").trim(),
+      isDraft: false,
+      fullName: cleanName,
+      name: cleanName,
+      headline: form.headline.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim(),
+      location: form.location.trim(),
+      portfolio: form.portfolio.trim(),
+      github: form.github.trim(),
+      summary: form.summary.trim(),
+      skills: form.skillsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      projects: parseBlocks(form.projectsText),
+      experience: parseBlocks(form.experienceText),
+      education: form.educationText.split("\n").map((s) => s.trim()).filter(Boolean),
+      certifications: form.certificationsText.split("\n").map((s) => s.trim()).filter(Boolean),
+      additionalInfo: form.additionalText.split("\n").map((s) => s.trim()).filter(Boolean),
+    });
   };
 
   return (
-    <div className="card p-3 shadow-sm">
-      <h5 className="mb-3">Resume Details</h5>
-
-      <div className="mb-2">
-        <label className="form-label mb-1">Full Name</label>
-        <input
-          className="form-control"
-          value={data.fullName}
-          onChange={(e) => updateField("fullName", e.target.value)}
-          placeholder="Karan Rathod"
-        />
-      </div>
-
-      <div className="row g-2 mb-2">
-        <div className="col-md-6">
-          <label className="form-label mb-1">Email</label>
-          <input
-            className="form-control"
-            value={data.email}
-            onChange={(e) => updateField("email", e.target.value)}
-            placeholder="karanrathod9322@gmail.com"
-          />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label mb-1">Phone</label>
-          <input
-            className="form-control"
-            value={data.phone}
-            onChange={(e) => updateField("phone", e.target.value)}
-            placeholder="+91 9322364562"
-          />
-        </div>
-      </div>
-
-      <div className="mb-2">
-        <label className="form-label mb-1">Target Role</label>
-        <input
-          className="form-control"
-          value={data.targetRole}
-          onChange={(e) => updateField("targetRole", e.target.value)}
-          placeholder="Full Stack Developer"
-        />
-      </div>
-
-      <div className="mb-2">
-        <label className="form-label mb-1">Education</label>
-        <input
-          className="form-control"
-          value={data.education}
-          onChange={(e) => updateField("education", e.target.value)}
-          placeholder="MCA SY"
-        />
-      </div>
-
-      <div className="mb-2">
-        <label className="form-label mb-1">Skills (comma separated)</label>
-        <input
-          className="form-control"
-          value={data.skills}
-          onChange={(e) => updateField("skills", e.target.value)}
-          placeholder="React, JavaScript, Node.js, MongoDB, SQL"
-        />
-      </div>
-
-      <div className="mb-3">
-        <div className="d-flex justify-content-between align-items-center mb-1">
-          <label className="form-label mb-0">Professional Summary</label>
+    <section className="card">
+      <div className="card-head">
+        <h2 className="card-title">Resume Details</h2>
+        <div style={{ display: "flex", gap: 8 }}>
           <button
             type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => onOpenAi("summary")}
+            className="btn btn-outline"
+            onClick={() => {
+              const presetForm = toForm(KARAN_CV_DEFAULT);
+              setSummaryEditedManually(false);
+              setForm(presetForm);
+              emitLive(presetForm);
+            }}
           >
-            AI Generate
+            Fill My CV
+          </button>
+          <button type="submit" form="cvForm" className="btn btn-primary" disabled={saving}>
+            {saving ? "Saving..." : "Save CV"}
           </button>
         </div>
-        <textarea
-          className="form-control"
-          rows={3}
-          value={data.summary}
-          onChange={(e) => updateField("summary", e.target.value)}
-        />
       </div>
 
-      <div className="d-flex justify-content-between align-items-center mb-2">
-        <h6 className="mb-0">Projects</h6>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-secondary"
-          onClick={addProject}
-        >
-          + Add Project
-        </button>
-      </div>
-
-      {data.projects.map((proj, idx) => (
-        <div key={idx} className="border rounded p-2 mb-2 bg-light">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <small className="fw-bold">Project {idx + 1}</small>
-            {data.projects.length > 1 && (
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-danger p-0"
-                onClick={() => removeProject(idx)}
-              >
-                Remove
-              </button>
-            )}
+      <form id="cvForm" onSubmit={handleSubmit} style={{ display: "grid", gap: 10 }}>
+        <div className="grid-2">
+          <div>
+            <label htmlFor="fullName">Full Name</label>
+            <input id="fullName" name="fullName" value={form.fullName} onChange={onChange} placeholder="Enter full name" />
           </div>
-          <input
-            className="form-control mb-2"
-            value={proj.name}
-            onChange={(e) => updateProject(idx, "name", e.target.value)}
-            placeholder="Project Title"
-          />
-          <input
-            className="form-control mb-2"
-            value={proj.tech}
-            onChange={(e) => updateProject(idx, "tech", e.target.value)}
-            placeholder="Tech Stack (e.g. React, Node.js, MySQL)"
-          />
-          <textarea
-            className="form-control mb-2"
-            rows={2}
-            value={proj.bullets}
-            onChange={(e) => updateProject(idx, "bullets", e.target.value)}
-            placeholder="Key features / impact (one per line)"
-          />
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => onOpenAi("bullets", idx)}
-          >
-            AI Improve Bullets
-          </button>
+          <div>
+            <label htmlFor="headline">Headline</label>
+            <input id="headline" name="headline" value={form.headline} onChange={onChange} placeholder="e.g. Full Stack Developer" />
+          </div>
         </div>
-      ))}
-    </div>
+
+        <div className="grid-2">
+          <div>
+            <label htmlFor="phone">Phone</label>
+            <input id="phone" name="phone" value={form.phone} onChange={onChange} placeholder="+91 ..." />
+          </div>
+          <div>
+            <label htmlFor="email">Email</label>
+            <input id="email" name="email" value={form.email} onChange={onChange} placeholder="name@example.com" />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="location">Address / Location</label>
+          <input id="location" name="location" value={form.location} onChange={onChange} placeholder="City, State" />
+        </div>
+
+        <div className="grid-2">
+          <div>
+            <label htmlFor="portfolio">Portfolio</label>
+            <input id="portfolio" name="portfolio" value={form.portfolio} onChange={onChange} placeholder="portfolio link" />
+          </div>
+          <div>
+            <label htmlFor="github">GitHub</label>
+            <input id="github" name="github" value={form.github} onChange={onChange} placeholder="github username" />
+          </div>
+        </div>
+
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+            <label htmlFor="summary" style={{ margin: 0 }}>Professional Summary (Auto AI)</label>
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{ padding: "4px 10px", fontSize: "0.78rem" }}
+              onClick={handleAiGenerate}
+            >
+              + AI Generate
+            </button>
+          </div>
+          <textarea id="summary" name="summary" rows={3} value={form.summary} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="skillsText">Technical Skills (one line per category)</label>
+          <textarea id="skillsText" name="skillsText" rows={3} value={form.skillsText} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="projectsText">Projects (blank line between projects)</label>
+          <textarea id="projectsText" name="projectsText" rows={6} value={form.projectsText} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="experienceText">Internship Experience</label>
+          <textarea id="experienceText" name="experienceText" rows={3} value={form.experienceText} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="educationText">Education</label>
+          <textarea id="educationText" name="educationText" rows={3} value={form.educationText} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="certificationsText">Certifications</label>
+          <textarea id="certificationsText" name="certificationsText" rows={3} value={form.certificationsText} onChange={onChange} />
+        </div>
+
+        <div>
+          <label htmlFor="additionalText">Additional Information</label>
+          <textarea id="additionalText" name="additionalText" rows={3} value={form.additionalText} onChange={onChange} />
+        </div>
+      </form>
+    </section>
   );
 }
