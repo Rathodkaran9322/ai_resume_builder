@@ -6,67 +6,142 @@ export default function ResumePreview({ data }) {
         .filter(Boolean)
     : [];
 
+  const toLines = (text) =>
+    text
+      ? text
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean)
+      : [];
+
+  const visibleProjects = (data.projects || []).filter(
+    (p) => p?.name?.trim() || p?.tech?.trim() || p?.bullets?.trim()
+  );
+
+  const educationLines = toLines(data.education);
+  const experienceLines = toLines(data.experience);
+  const certLines = toLines(data.certifications);
+  const extraLines = toLines(data.additionalInfo);
+
+  const SectionHeader = ({ icon, title }) => (
+    <div className="cv-section-wrap">
+      <div className="cv-section-pill">
+        <span className="cv-section-icon" aria-hidden="true">
+          {icon}
+        </span>
+        <span>{title}</span>
+      </div>
+      <div className="cv-section-line" />
+    </div>
+  );
+
   return (
-    <div className="bg-white text-dark p-4 border rounded shadow-sm resume-paper">
-      <div className="border-bottom pb-2 mb-3">
-        <h3 className="mb-1 fw-bold">{data.fullName || "Your Name"}</h3>
-        <div className="text-secondary fw-semibold">
+    <div className="bg-white text-dark border rounded shadow-sm resume-paper cv-sheet">
+      <div className="cv-ribbon-top-left" />
+      <div className="cv-ribbon-top-right" />
+
+      <header className="cv-header">
+        <h1 className="cv-name">{data.fullName || "YOUR NAME"}</h1>
+        <div className="cv-role">
           {data.targetRole || "Target Role"}
         </div>
-        {(data.email || data.phone) && (
-          <div className="small text-muted mt-1">
-            {[data.email, data.phone].filter(Boolean).join(" | ")}
-          </div>
+        <div className="cv-contact-row">
+          {data.phone && <span>Phone: {data.phone}</span>}
+          {data.email && <span>Email: {data.email}</span>}
+        </div>
+        {data.location && (
+          <div className="cv-meta-line">{data.location}</div>
         )}
-      </div>
+        {data.links && (
+          <div className="cv-meta-line">{data.links}</div>
+        )}
+      </header>
 
       {data.summary && (
-        <section className="mb-3">
-          <h6 className="text-uppercase fw-bold border-bottom pb-1">Summary</h6>
-          <p className="mb-0">{data.summary}</p>
-        </section>
-      )}
-
-      {data.education && (
-        <section className="mb-3">
-          <h6 className="text-uppercase fw-bold border-bottom pb-1">
-            Education
-          </h6>
-          <p className="mb-0">{data.education}</p>
+        <section className="cv-block">
+          <SectionHeader icon="👤" title="Professional Summary" />
+          <p className="cv-summary-text">{data.summary}</p>
         </section>
       )}
 
       {skillList.length > 0 && (
-        <section className="mb-3">
-          <h6 className="text-uppercase fw-bold border-bottom pb-1">Skills</h6>
-          <p className="mb-0">{skillList.join(" • ")}</p>
+        <section className="cv-block">
+          <SectionHeader icon="⚙" title="Technical Skills" />
+          <p className="cv-summary-text">{skillList.join(" • ")}</p>
         </section>
       )}
 
-      {data.projects.length > 0 && (
-        <section>
-          <h6 className="text-uppercase fw-bold border-bottom pb-1">
-            Projects
-          </h6>
-          {data.projects.map((proj, idx) => (
-            <div key={idx} className="mb-2">
-              <strong>{proj.name || "Project Title"}</strong>
-              {proj.tech && <span className="text-muted"> | {proj.tech}</span>}
+      {visibleProjects.length > 0 && (
+        <section className="cv-block">
+          <SectionHeader icon="💼" title="Projects" />
+          {visibleProjects.map((proj, idx) => (
+            <div key={idx} className="cv-project-item">
+              <div className="cv-project-banner">
+                <span>{proj.name || "Project Title"}</span>
+                {proj.tech && (
+                  <span className="cv-project-tech"> | {proj.tech}</span>
+                )}
+              </div>
               {proj.bullets && (
-                <ul className="mt-1 mb-0 ps-3">
-                  {proj.bullets
-                    .split("\n")
-                    .map((line) => line.trim())
-                    .filter(Boolean)
-                    .map((line, i) => (
-                      <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
-                    ))}
+                <ul className="cv-list">
+                  {toLines(proj.bullets).map((line, i) => (
+                    <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+                  ))}
                 </ul>
               )}
             </div>
           ))}
         </section>
       )}
+
+      {experienceLines.length > 0 && (
+        <section className="cv-block">
+          <SectionHeader icon="🏢" title="Internship Experience" />
+          <ul className="cv-list">
+            {experienceLines.map((line, i) => (
+              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {educationLines.length > 0 && (
+        <section className="cv-block">
+          <SectionHeader icon="🎓" title="Education" />
+          <ul className="cv-list">
+            {educationLines.map((line, i) => (
+              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {certLines.length > 0 && (
+        <section className="cv-block">
+          <SectionHeader icon="🏅" title="Certifications" />
+          <ul className="cv-list">
+            {certLines.map((line, i) => (
+              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {extraLines.length > 0 && (
+        <section className="cv-block mb-0">
+          <SectionHeader icon="ℹ" title="Additional Information" />
+          <ul className="cv-list">
+            {extraLines.map((line, i) => (
+              <li key={i}>{line.replace(/^[-•*]\s*/, "")}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="cv-footer-bar">
+        <div className="cv-footer-stripe" />
+        <div className="cv-ribbon-bottom-right" />
+      </div>
     </div>
   );
 }

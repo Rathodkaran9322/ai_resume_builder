@@ -43,7 +43,7 @@ export default function ResumeForm({ data, onChange, onOpenAi }) {
             className="form-control"
             value={data.email}
             onChange={(e) => updateField("email", e.target.value)}
-            placeholder="name@email.com"
+            placeholder="karanrathod9322@gmail.com"
           />
         </div>
         <div className="col-md-6">
@@ -52,7 +52,7 @@ export default function ResumeForm({ data, onChange, onOpenAi }) {
             className="form-control"
             value={data.phone}
             onChange={(e) => updateField("phone", e.target.value)}
-            placeholder="+91 9876543210"
+            placeholder="+91 9322364562"
           />
         </div>
       </div>
@@ -73,7 +73,7 @@ export default function ResumeForm({ data, onChange, onOpenAi }) {
           className="form-control"
           value={data.education}
           onChange={(e) => updateField("education", e.target.value)}
-          placeholder="MCA - DBATU, Lonere"
+          placeholder="MCA SY"
         />
       </div>
 
